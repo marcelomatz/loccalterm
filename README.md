@@ -33,6 +33,17 @@ Hexagonal em quatro camadas; veja [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Nada sai da sua máquina por padrão. A IA só fala com o host do Ollama que você configurar. Os dados ficam em `~/.matz/loccalterm` (`LOCCALTERM_DATA_DIR` muda o local).
 
+## Assinatura de código / Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+Os binários do Windows (`loccalterm.exe` e `loccal.exe`) são compilados pelo workflow público [`release.yml`](.github/workflows/release.yml) a partir deste repositório e só então enviados para assinatura. Nenhum binário compilado fora do GitHub Actions é assinado. / The Windows binaries are built by the public `release.yml` workflow from this repository and only then submitted for signing; nothing built elsewhere is signed.
+
+- **Committers e revisores / Committers and reviewers:** [Marcelo Matzembacher](https://github.com/marcelomatz)
+- **Aprovadores / Approvers:** [Marcelo Matzembacher](https://github.com/marcelomatz)
+
+**Política de privacidade / Privacy policy:** este programa não transfere nenhuma informação para outros sistemas em rede, a menos que o usuário ou quem o instala ou opera peça especificamente. O assistente de IA vem desligado e só se comunica com o host do Ollama que o usuário configurar. / This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The AI assistant ships turned off and only talks to the Ollama host the user configures.
+
 ## Licença
 
 [MIT](LICENSE)
