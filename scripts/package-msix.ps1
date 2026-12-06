@@ -22,6 +22,7 @@ New-Item -ItemType Directory -Force "$stage\Assets" | Out-Null
 if ($InputDir) {
   Copy-Item "$InputDir\loccalterm.exe", "$InputDir\loccal.exe" $stage
 } else {
+  & "$PSScriptRoot\gen-winres.ps1" -Version $Version
   go build -ldflags "-H windowsgui -s -w -X loccalterm/internal/presentation/wails.Version=$Version" -o "$stage\loccalterm.exe" .; if ($LASTEXITCODE) { throw "go build falhou" }
   go build -ldflags "-s -w" -o "$stage\loccal.exe" ./cmd/loccal; if ($LASTEXITCODE) { throw "go build do loccal falhou" }
 }

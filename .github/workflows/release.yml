@@ -30,6 +30,7 @@ jobs:
           Push-Location frontend; npm ci; npm run build; npm test; Pop-Location
           go vet ./...; go test -count=1 ./...
           New-Item -ItemType Directory -Force dist\unsigned | Out-Null
+          ./scripts/gen-winres.ps1 -Version $v
           go build -ldflags "-H windowsgui -s -w -X loccalterm/internal/presentation/wails.Version=$v" -o dist\unsigned\loccalterm.exe .
           go build -ldflags "-s -w" -o dist\unsigned\loccal.exe .\cmd\loccal
           node e2e/run.mjs dist\unsigned\loccalterm.exe

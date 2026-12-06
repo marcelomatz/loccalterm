@@ -7,6 +7,7 @@ Push-Location frontend; npm run build; if ($LASTEXITCODE) { throw "build do fron
 go vet ./...; if ($LASTEXITCODE) { throw "go vet falhou" }
 go test -count=1 ./...; if ($LASTEXITCODE) { throw "testes falharam" }
 $stage = "dist\stage"; Remove-Item dist -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $stage | Out-Null
+& "$PSScriptRoot\gen-winres.ps1" -Version $Version   # icone e versao dentro dos .exe
 go build -ldflags "-H windowsgui -s -w -X loccalterm/internal/presentation/wails.Version=$Version" -o "$stage\loccalterm.exe" .
 if ($LASTEXITCODE) { throw "go build falhou" }
 go build -ldflags "-s -w" -o "$stage\loccal.exe" ./cmd/loccal
