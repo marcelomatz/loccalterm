@@ -1,0 +1,62 @@
+name: ci
+on:
+  push: { branches: [main, master] }
+  pull_request:
+permissions: { contents: read }
+env:
+  # go.mod usa `replace ... => ../../Writtt/matz-core`; o job recria esse layout lado a lado.
+  MATZ_CORE_REPO: marcelomatz/matz-core
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: apps/loccalTERM }
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.MATZ_CORE_REPO }}
+          path: Writtt/matz-core
+          token: ${{ secrets.MATZ_CORE_TOKEN || github.token }}   # so e necessario se matz-core for privado
+      - uses: actions/setup-go@v5
+        with: { go-version-file: apps/loccalTERM/go.mod, cache-dependency-path: apps/loccalTERM/go.sum }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/loccalTERM/frontend/package-lock.json }
+      - name: Dependencias do WebKitGTK (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev pkg-config xvfb
+      - name: Frontend
+        working-directory: apps/loccalTERM/frontend
+        run: npm ci && npm run build && npm test
+      - name: go vet e testes
+        working-directory: apps/loccalTERM
+        shell: bash
+        run: |
+          go vet ./...
+          go test -count=1 -cover ./...
+  e2e-windows:
+    # O E2E dirige o WebView2 por CDP; so existe no Windows hoje (e2e/run.mjs).
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: apps/loccalTERM }
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.MATZ_CORE_REPO }}
+          path: Writtt/matz-core
+          token: ${{ secrets.MATZ_CORE_TOKEN || github.token }}
+      - uses: actions/setup-go@v5
+        with: { go-version-file: apps/loccalTERM/go.mod, cache-dependency-path: apps/loccalTERM/go.sum }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - working-directory: apps/loccalTERM
+        shell: pwsh
+        run: |
+          Push-Location frontend; npm ci; npm run build; Pop-Location
+          go build -ldflags "-H windowsgui" -o loccalterm.exe .
+          node e2e/run.mjs loccalterm.exe

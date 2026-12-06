@@ -1,0 +1,21 @@
+# Usado por scripts/release-linux.sh (nfpm gera .deb e .rpm). VERSION/ARCH vem do ambiente.
+name: loccalterm
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: utils
+maintainer: ${MAINTAINER}
+description: Terminal desktop com explorador, visualizador/editor e assistente de IA local (Ollama).
+license: MIT
+contents:
+  - src: dist/linux-stage/loccalterm
+    dst: /usr/bin/loccalterm
+  - src: dist/linux-stage/loccal
+    dst: /usr/bin/loccal
+  - src: packaging/linux/loccalterm.desktop
+    dst: /usr/share/applications/loccalterm.desktop
+overrides:
+  deb:
+    depends: [libgtk-4-1, libwebkitgtk-6.0-4]
+  rpm:
+    depends: [gtk4, webkitgtk6.0]

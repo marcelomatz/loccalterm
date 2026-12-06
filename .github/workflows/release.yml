@@ -1,0 +1,131 @@
+name: release
+# Dispara por tag vX.Y.Z. Gera Windows (zip + MSIX), Linux (tar.gz/deb/rpm) e macOS (dmg), assina o que ha
+# credencial para assinar, gera SHA256SUMS + cosign (Sigstore keyless) e cria a release como RASCUNHO (publicar e manual).
+on:
+  push: { tags: ["v*.*.*"] }
+  workflow_dispatch:
+    inputs: { version: { description: "Versao X.Y.Z (sem v)", required: true } }
+permissions: { contents: read }
+env:
+  MATZ_CORE_REPO: marcelomatz/matz-core
+  VERSION: ${{ github.event.inputs.version || github.ref_name }}
+jobs:
+  windows:
+    runs-on: windows-latest
+    outputs: { unsigned-id: "${{ steps.up.outputs.artifact-id }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: apps/loccalTERM }
+      - uses: actions/checkout@v4
+        with: { repository: "${{ env.MATZ_CORE_REPO }}", path: Writtt/matz-core, token: "${{ secrets.MATZ_CORE_TOKEN || github.token }}" }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: apps/loccalTERM/go.mod, cache-dependency-path: apps/loccalTERM/go.sum }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build e testes
+        working-directory: apps/loccalTERM
+        shell: pwsh
+        run: |
+          $v = "${{ env.VERSION }}".TrimStart("v"); "V=$v" >> $env:GITHUB_ENV
+          Push-Location frontend; npm ci; npm run build; npm test; Pop-Location
+          go vet ./...; go test -count=1 ./...
+          New-Item -ItemType Directory -Force dist\unsigned | Out-Null
+          go build -ldflags "-H windowsgui -s -w -X loccalterm/internal/presentation/wails.Version=$v" -o dist\unsigned\loccalterm.exe .
+          go build -ldflags "-s -w" -o dist\unsigned\loccal.exe .\cmd\loccal
+          node e2e/run.mjs dist\unsigned\loccalterm.exe
+      - id: up
+        uses: actions/upload-artifact@v4
+        with: { name: windows-unsigned, path: apps/loccalTERM/dist/unsigned/*.exe }
+      # --- Assinatura SignPath (opcional: so roda se as variaveis existirem; ver docs/ASSINATURA-E-EMPACOTAMENTO.md) ---
+      - name: Assinar com SignPath
+        id: sign
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.up.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: apps/loccalTERM/dist/signed
+      - name: Montar zip e MSIX
+        working-directory: apps/loccalTERM
+        shell: pwsh
+        run: |
+          $src = if (Test-Path dist\signed\loccalterm.exe) { "dist\signed" } else { "dist\unsigned" }
+          Write-Host "Origem dos binarios: $src"
+          $stage = "dist\zipstage"; New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item "$src\*.exe", scripts\install.ps1 $stage
+          $zip = "dist\loccalterm-$env:V-windows-x64.zip"; Compress-Archive "$stage\*" $zip
+          "$((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower())  $(Split-Path $zip -Leaf)" | Set-Content "$zip.sha256" -Encoding ascii
+          if ("${{ vars.MSIX_IDENTITY_NAME }}") {
+            winget install --id Microsoft.WindowsSDK.10.0.26100 --silent --accept-source-agreements --accept-package-agreements 2>$null
+            scripts\package-msix.ps1 -Version $env:V -InputDir $src -IdentityName "${{ vars.MSIX_IDENTITY_NAME }}" -Publisher "${{ vars.MSIX_PUBLISHER }}" -PublisherDisplayName "${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}"
+          } else { Write-Host "MSIX ignorado: defina MSIX_IDENTITY_NAME/MSIX_PUBLISHER/MSIX_PUBLISHER_DISPLAY_NAME." }
+      - uses: actions/upload-artifact@v4
+        with: { name: windows-dist, path: "apps/loccalTERM/dist/loccalterm-*" }
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: apps/loccalTERM }
+      - uses: actions/checkout@v4
+        with: { repository: "${{ env.MATZ_CORE_REPO }}", path: Writtt/matz-core, token: "${{ secrets.MATZ_CORE_TOKEN || github.token }}" }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: apps/loccalTERM/go.mod, cache-dependency-path: apps/loccalTERM/go.sum }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev pkg-config rpm
+      - run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
+      - working-directory: apps/loccalTERM
+        run: |
+          go test -count=1 ./...
+          VERSION="${VERSION#v}" MAINTAINER="${{ vars.MAINTAINER }}" scripts/release-linux.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: linux-dist, path: "apps/loccalTERM/dist/loccalterm*" }
+  macos:
+    runs-on: macos-latest
+    env: { HAS_CERT: "${{ secrets.MACOS_CERT_P12 != '' }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: apps/loccalTERM }
+      - uses: actions/checkout@v4
+        with: { repository: "${{ env.MATZ_CORE_REPO }}", path: Writtt/matz-core, token: "${{ secrets.MATZ_CORE_TOKEN || github.token }}" }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: apps/loccalTERM/go.mod, cache-dependency-path: apps/loccalTERM/go.sum }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Importar certificado Developer ID (opcional)
+        if: env.HAS_CERT == 'true'
+        run: |
+          echo "${{ secrets.MACOS_CERT_P12 }}" | base64 --decode > cert.p12
+          security create-keychain -p tmp build.keychain && security default-keychain -s build.keychain
+          security unlock-keychain -p tmp build.keychain
+          security import cert.p12 -k build.keychain -P "${{ secrets.MACOS_CERT_PASSWORD }}" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k tmp build.keychain
+          xcrun notarytool store-credentials notary --apple-id "${{ secrets.APPLE_ID }}" --team-id "${{ secrets.APPLE_TEAM_ID }}" --password "${{ secrets.APPLE_APP_PASSWORD }}"
+          echo "MACOS_SIGN_IDENTITY=${{ secrets.MACOS_SIGN_IDENTITY }}" >> "$GITHUB_ENV"; echo "NOTARY_PROFILE=notary" >> "$GITHUB_ENV"
+      - working-directory: apps/loccalTERM
+        run: |
+          go test -count=1 ./...
+          VERSION="${VERSION#v}" BUNDLE_ID="${{ vars.MACOS_BUNDLE_ID }}" scripts/release-macos.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: macos-dist, path: "apps/loccalTERM/dist/loccalterm-*" }
+  publish:
+    needs: [windows, linux, macos]
+    runs-on: ubuntu-latest
+    permissions: { contents: write, id-token: write }   # id-token: identidade OIDC para o cosign keyless
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, pattern: "*-dist", merge-multiple: true }
+      - uses: sigstore/cosign-installer@v3
+      - name: SHA256SUMS e assinatura Sigstore
+        working-directory: out
+        run: |
+          rm -f *.sha256 SHA256SUMS-*.txt
+          sha256sum loccalterm* > SHA256SUMS.txt
+          for f in loccalterm* SHA256SUMS.txt; do cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"; done
+      - name: Release como rascunho
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "${{ env.VERSION }}" out/* --draft --title "loccalTERM ${{ env.VERSION }}" --generate-notes --repo "${{ github.repository }}"

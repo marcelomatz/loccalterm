@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=loccalTERM
+Comment=Terminal com explorador, editor e assistente de IA local
+Exec=loccalterm
+Icon=loccalterm
+Terminal=false
+Categories=System;TerminalEmulator;Development;
