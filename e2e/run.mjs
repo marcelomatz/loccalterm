@@ -89,7 +89,9 @@ try {
   await click("document.querySelector('[data-slot=terminal-tabs-trailing] button')")
   await until(async () => (await ev("document.querySelectorAll('[role=menuitem]').length")) >= 2, 3000)
   await click("[...document.querySelectorAll('[role=menuitem]')].find((e) => e.textContent.includes('PowerShell'))")
-  await sleep(2500)
+  // Espera o prompt do PowerShell (`PS C:\...>`): em runners frios a inicializacao passa de 2,5 s e o texto digitado antes se perde.
+  await until(async () => { const l = await call("ListSessions"); const out = (await call("GetScrollback", l[l.length - 1].id, 30)) ?? []; return out.some((x) => x.includes("PS ") && x.includes(">")) }, 30000)
+  await sleep(500)
   await type(`Set-Location '${home}'`)
   await sleep(400)
   const before = await ev("document.querySelectorAll('[data-slot=file-viewer]').length")
