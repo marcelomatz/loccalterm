@@ -59,4 +59,5 @@ jobs:
         run: |
           Push-Location frontend; npm ci; npm run build; Pop-Location
           go build -ldflags "-H windowsgui" -o loccalterm.exe .
+          go build -o loccal.exe ./cmd/loccal
           node e2e/run.mjs loccalterm.exe
