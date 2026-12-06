@@ -14,8 +14,9 @@ $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot)
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version deve ser X.Y.Z" }
 $msixVersion = "$Version.0"   # MSIX exige 4 partes; a Store reserva a quarta (deve ser 0)
-$sdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
-if (-not $sdk) { throw "makeappx.exe nao encontrado. Instale o Windows SDK (winget install Microsoft.WindowsSDK.10.0.26100)." }
+# MAKEAPPX aponta para um makeappx.exe avulso (ex.: do pacote NuGet Microsoft.Windows.SDK.BuildTools); senao usa o Windows SDK.
+$sdk = if ($env:MAKEAPPX -and (Test-Path $env:MAKEAPPX)) { Get-Item $env:MAKEAPPX } else { Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1 }
+if (-not $sdk) { throw "makeappx.exe nao encontrado. Instale o Windows SDK (winget install Microsoft.WindowsSDK.10.0.26100) ou aponte MAKEAPPX para um makeappx.exe." }
 $stage = "dist\msix-stage"; Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force "$stage\Assets" | Out-Null
 if ($InputDir) {
