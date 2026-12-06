@@ -23,7 +23,7 @@
     <Application Id="loccalTERM" Executable="loccalterm.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements DisplayName="loccalTERM"
                           Description="Terminal PTY nativo com assistente de IA local"
-                          BackgroundColor="#09090b"
+                          BackgroundColor="#17181b"
                           Square150x150Logo="Assets\Square150x150Logo.png"
                           Square44x44Logo="Assets\Square44x44Logo.png" />
     </Application>
