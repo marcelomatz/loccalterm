@@ -8,7 +8,7 @@ Medida com `go test -cover ./...` (sem `-race`: exige cgo).
 | domain | 98,2% (inclui CwdTracker, OpenTracker, classificacao e codificacao de arquivos) |
 | application | 94,7% (inclui trilha forense, cwd da sessão, FileService com gravação e contexto de trabalho da IA) |
 | adapters/ollama | 92,4% |
-| adapters/osexec | 80,2% (inclui escrita atomica e conflito de data; ramos de falha de E/S do temporario nao sao exercitados) |
+| adapters/osexec | 81,5% (abaixo da meta de 85%: restam so ramos de falha de E/S da escrita atomica, como Sync, Close e Rename, que nao se provocam em disco real sem injetar um sistema de arquivos falso; o teste de pasta sem escrita pula no Windows) |
 | adapters/pty (ConPTY real, cmd.exe, Git Bash, cwd do processo, PATH do loccal) | 87,6% |
 | adapters/store | 85,2% |
 | bootstrap | 97,0% (inclui LOCCALTERM_DATA_DIR e migração da pasta antiga) |

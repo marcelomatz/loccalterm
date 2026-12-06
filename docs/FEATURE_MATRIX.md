@@ -24,7 +24,7 @@ Legenda de destino: Manter = portar igual; Corrigir = portar com correção; Nov
 | A15 | Fechar com 2+ sessões pede confirmação | 0.5.3 `ConfirmCloseModal` | Manter | E2E |
 | A16 | Resize por `ResizeObserver` | 0.5.3 | Manter | vitest |
 | A17 | WebGL com fallback Canvas | README | Manter | smoke |
-| A18 | Tela de boas-vindas com escolha de shell e banner ANSI | 0.5.3 `WelcomeScreen` | Decidir (D4) | - |
+| A18 | Tela de boas-vindas com escolha de shell e banner ANSI | 0.5.3 `WelcomeScreen` | Pendente (D4): nao ha estado vazio sem abas ainda | - |
 | A19 | Modal de erro ao falhar a criação da sessão, fecha em 5 s, reinicia o timer ao passar o mouse | 0.5.3 | Manter | vitest |
 
 ## B. Workspace
@@ -32,7 +32,7 @@ Legenda de destino: Manter = portar igual; Corrigir = portar com correção; Nov
 | # | Funcionalidade | Origem | Destino |
 | :-- | :--- | :--- | :--- |
 | B1 | Explorer: listar, entrar, subir, ocultar `.*` e `node_modules` | 0.6 + 0.5.3 | Manter (`file-tree`) |
-| B2 | Ícones por tipo de arquivo (material-icons, 1000+ SVG em `frontend/public`) | 0.5.3 e 0.6 | Decidir (D5): usar `lucide` ou reaproveitar o set |
+| B2 | Ícones por tipo de arquivo (material-icons, 1000+ SVG em `frontend/public`) | 0.5.3 e 0.6 | Feito: `FileTypeIcon` do Loccal UI (D5) |
 | B3 | `cd` no PTY ativo a partir do explorer | 0.6 | Manter, com escape correto de aspas por shell |
 | B4 | Branch e arquivos modificados (git CLI) | 0.6 | Corrigir: timeout, cache LRU, sem caminho fixo |
 | B5 | Abrir arquivo no editor configurado (`defaultEditorCmd`) | 0.5.3 | Manter |
@@ -47,7 +47,7 @@ Legenda de destino: Manter = portar igual; Corrigir = portar com correção; Nov
 | C3 | Persistência do histórico | 0.6: grava só o lote (defeito confirmado) e não recarrega | Corrigir: snapshot completo + carga na partida |
 | C4 | Scrollback em `RingBuffer` | 0.6 | Manter, sem ANSI |
 | C5 | `ForensicChain` de open/close/command | 0.6 | Manter, com redação de segredos |
-| C6 | Telemetria do runtime na UI | 0.6 backend (sem UI) | Manter e expor (Fase 8) |
+| C6 | Telemetria do runtime na UI | 0.6 backend (sem UI) | Feito: `telemetry-dialog.tsx` |
 | C7 | Atalhos rápidos e lista de rastreio | 0.6 (fictícios) | Corrigir: dados reais |
 
 ## D. IA (Ollama)

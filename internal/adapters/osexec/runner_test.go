@@ -163,3 +163,42 @@ func TestOSFileSystemWriteFile(t *testing.T) {
 		t.Fatalf("esperava permissao: %v", err)
 	}
 }
+
+func TestOSFileSystemHome(t *testing.T) {
+	fs := osexec.OSFileSystem{}
+	dir := t.TempDir()
+	t.Setenv("USERPROFILE", dir)
+	t.Setenv("HOME", dir)
+	if h := fs.Home(); h != dir {
+		t.Fatalf("home: %q", h)
+	}
+	// Sem variavel de ambiente o adaptador cai para a pasta atual em vez de devolver vazio.
+	t.Setenv("USERPROFILE", "")
+	t.Setenv("HOME", "")
+	if h := fs.Home(); h != "." {
+		t.Fatalf("fallback: %q", h)
+	}
+}
+
+func TestOSFileSystemWriteFileFailures(t *testing.T) {
+	fs := osexec.OSFileSystem{}
+	dir := t.TempDir()
+	f := filepath.Join(dir, "a.txt")
+	_ = os.WriteFile(f, []byte("antes"), 0o644)
+	cur, _ := fs.ReadFile(f, 10)
+	// Pasta sem escrita: nao da para criar o temporario; o original nao pode mudar.
+	if err := os.Chmod(dir, 0o555); err != nil {
+		t.Skip("chmod de pasta indisponivel")
+	}
+	defer os.Chmod(dir, 0o755)
+	if probe, err := os.CreateTemp(dir, "probe"); err == nil {
+		probe.Close()
+		t.Skip("pasta continua gravavel neste sistema (ex.: Windows ou root)")
+	}
+	if _, err := fs.WriteFile(f, []byte("x"), cur.ModMs); err == nil {
+		t.Fatal("esperava erro ao criar temporario")
+	}
+	if b, _ := os.ReadFile(f); string(b) != "antes" {
+		t.Fatalf("original alterado: %q", b)
+	}
+}
