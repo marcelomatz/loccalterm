@@ -21,6 +21,7 @@ func newFiles(files map[string][]byte) *application.FileService {
 }
 
 func TestFileServiceKinds(t *testing.T) {
+	skipUnlessWindowsPaths(t)
 	big := bytes.Repeat([]byte("linha\n"), 2<<20/6+1000)
 	s := newFiles(map[string][]byte{
 		"C:\\a.go":             []byte("package main\n"),

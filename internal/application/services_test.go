@@ -263,6 +263,7 @@ func gitRunner() *osexec.MockCommandRunner {
 }
 
 func TestWorkspaceInspectWithGit(t *testing.T) {
+	skipUnlessWindowsPaths(t)
 	run := gitRunner()
 	w, _, _ := newWorkspace(run)
 	insp, err := w.Inspect(context.Background(), "C:\\proj", false)
